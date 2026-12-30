@@ -64,7 +64,8 @@ const initials = [CONTACT.firstName, CONTACT.lastName]
 const role = [CONTACT.title, CONTACT.company].filter(Boolean).join(" · ");
 const mail = "mailto:" + CONTACT.email.split("@").map(encodeURIComponent).join("@");
 
-const saveIcon = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.6 20v-1.4A5.4 5.4 0 0 1 8 13.2h2a5.4 5.4 0 0 1 5.4 5.4V20"/><path d="M19 8v8M15 12h8"/></svg>';
+const appleIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16.37 12.63c.03 2.86 2.5 3.81 2.53 3.82-.02.07-.4 1.36-1.31 2.7-.79 1.16-1.61 2.31-2.9 2.34-1.27.02-1.68-.75-3.13-.75s-1.9.73-3.1.78c-1.25.05-2.2-1.25-3-2.4-1.63-2.36-2.88-6.67-1.2-9.58.83-1.44 2.32-2.36 3.93-2.38 1.23-.02 2.39.83 3.13.83s2.15-1.02 3.62-.87c.62.03 2.35.25 3.46 1.88-.09.05-2.07 1.21-2.03 3.63zM14.7 6.2c.66-.8 1.11-1.91.99-3.02-.95.04-2.11.63-2.79 1.43-.61.71-1.15 1.85-1 2.94 1.06.08 2.14-.54 2.8-1.35z"/></svg>';
+const androidIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.52 9.48 18.9 7.1a.45.45 0 1 0-.78-.45l-1.42 2.46A7.3 7.3 0 0 0 12 8.1c-1.5 0-2.9.4-4.08 1.1L6.5 6.65a.45.45 0 1 0-.78.45l1.38 2.38A6.55 6.55 0 0 0 5.1 14.4v.7c0 .72.58 1.3 1.3 1.3h.7v3.15c0 .8.65 1.45 1.45 1.45s1.45-.65 1.45-1.45V16.4h4v3.15c0 .8.65 1.45 1.45 1.45s1.45-.65 1.45-1.45V16.4h.7c.72 0 1.3-.58 1.3-1.3v-.7c0-2.05-.9-3.88-2.38-5.02zM9.35 12.55a.85.85 0 1 1 0-1.7.85.85 0 0 1 0 1.7zm5.3 0a.85.85 0 1 1 0-1.7.85.85 0 0 1 0 1.7z"/></svg>';
 const mailIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>';
 
 function detail(href, value, icon) {
@@ -118,34 +119,20 @@ const script = [
   "(function () {",
   '  var ua = navigator.userAgent || "";',
   '  var ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);',
-  '  var device = ios ? "ios" : /Android/i.test(ua) ? "android" : "desktop";',
-  '  var blocks = document.querySelectorAll("[data-platform]");',
-  "  for (var i = 0; i < blocks.length; i++) {",
-  '    blocks[i].hidden = blocks[i].getAttribute("data-platform") !== device;',
-  "  }",
+  '  var device = ios ? "ios" : /Android/i.test(ua) ? "android" : "";',
+  "  if (!device) return;",
+  '  var button = document.querySelector(\'.save[data-platform="\' + device + \'"]\');',
+  '  if (button) button.classList.add("is-current");',
   "})();",
 ].join("\n");
 
-function platform(device, label, hint, fallback) {
-  const hidden = device === "desktop" ? "" : " hidden";
-  fallbacks += '<p class="fallback" data-platform="' + device + '"' + hidden + ">" + fallback + "</p>";
-  return '<div class="platform" data-platform="' + device + '"' + hidden + ">"
-    + '<a class="save" href="' + FILE + '"' + (device === "desktop" ? ' download="' + FILE + '"' : "") + ">"
-    + saveIcon + "<span>Save Contact</span></a>"
-    + '<p class="device">' + label + "</p>"
-    + '<p class="hint">' + hint + "</p></div>";
-}
-
-let fallbacks = "";
-const appleLink = '<a href="' + FILE + '">Save on iPhone or iPad</a>';
-
 const actions =
-  platform("ios", "For iPhone &amp; iPad", "Your contact card will open. Tap Create New Contact to save it.",
-    '<a href="' + FILE + '" download="' + FILE + '">Android or computer: download contact file</a>')
-  + platform("android", "For Android", "Open the downloaded contact file, then tap Save in your Contacts app.",
-    appleLink + '<a href="' + FILE + '" download="' + FILE + '">Save on computer</a>')
-  + platform("desktop", "For computer", "Open the downloaded contact file in your contacts app to save it.",
-    appleLink + '<a href="' + FILE + '" download="' + FILE + '">Save on Android</a>');
+  '<h2 class="save-title" id="save-title">Save contact</h2>'
+  + '<div class="saves" role="group" aria-labelledby="save-title">'
+  + '<a class="save" data-platform="ios" href="' + FILE + '">' + appleIcon + "<span>iPhone</span></a>"
+  + '<a class="save" data-platform="android" href="' + FILE + '">' + androidIcon + "<span>Android</span></a>"
+  + "</div>"
+  + '<p class="computer"><a href="' + FILE + '" download="' + FILE + '">On a computer? Download contact</a></p>';
 
 const css = `
 *{box-sizing:border-box}
@@ -246,17 +233,24 @@ h1{
   -webkit-backdrop-filter:blur(26px) saturate(160%);backdrop-filter:blur(26px) saturate(160%);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 24px 60px rgba(0,0,0,.28);
 }
+.save-title{margin:0 0 12px;font-size:15px;line-height:1.3;font-weight:650;letter-spacing:.01em;color:var(--muted)}
+.saves{display:flex;gap:10px}
 .save{
-  display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:64px;
-  padding:14px 16px;border-radius:18px;background:linear-gradient(180deg,var(--gold-2),var(--gold));
-  color:var(--gold-ink);text-decoration:none;font-size:18px;font-weight:700;letter-spacing:-.2px;
+  display:flex;align-items:center;justify-content:center;gap:8px;flex:1 1 0;min-width:0;min-height:64px;
+  padding:14px 12px;border-radius:18px;background:linear-gradient(180deg,var(--gold-2),var(--gold));
+  color:var(--gold-ink);text-decoration:none;font-size:17px;font-weight:700;letter-spacing:-.2px;
   box-shadow:0 0 0 1px rgba(255,236,180,.35),0 10px 28px var(--glow);
   touch-action:manipulation;-webkit-tap-highlight-color:transparent;
-  transition:transform .14s ease,filter .14s ease;
+  transition:transform .14s ease,filter .14s ease,box-shadow .14s ease;
 }
 .save svg{flex:none}
 .save:active{transform:scale(.975);filter:brightness(.97)}
 .save:hover{filter:brightness(1.04)}
+.save.is-current{
+  box-shadow:0 0 0 2px rgba(255,244,210,.9),0 0 0 6px rgba(232,193,90,.28),0 12px 32px var(--glow);
+}
+.computer{margin:12px 0 0;text-align:center}
+.computer a{color:var(--muted);font-size:13px;line-height:1.4;text-decoration:underline;text-underline-offset:3px}
 .mail{
   display:flex;align-items:center;gap:12px;margin-top:12px;min-height:56px;padding:12px 14px;
   border-radius:16px;border:1px solid var(--line);background:var(--pill);color:var(--mail);
@@ -264,14 +258,6 @@ h1{
 }
 .mail svg{flex:none;color:var(--icon)}
 .mail-value{min-width:0;font-size:16px;line-height:1.35;font-weight:600;overflow-wrap:anywhere}
-.device{margin:14px 2px 0;font-size:13px;line-height:1.4;font-weight:650;color:var(--text)}
-.hint{margin:4px 2px 0;font-size:13px;line-height:1.45;color:var(--muted)}
-.fallback{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
-.fallback a{
-  display:inline-flex;align-items:center;min-height:36px;padding:7px 12px;border-radius:999px;
-  border:1px solid var(--line);background:var(--pill);color:var(--muted);text-decoration:none;
-  font-size:13px;font-weight:550;line-height:1.3;
-}
 a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 .focus{margin-top:16px}
 .focus-card{
@@ -310,7 +296,8 @@ a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
   h1{font-size:34px;letter-spacing:-1.2px;margin-top:16px}
   .dock{padding-top:20px}
   .panel{padding:12px;border-radius:24px}
-  .save{font-size:17px;min-height:60px}
+  .saves{flex-direction:column}
+  .save{font-size:17px;min-height:60px;width:100%}
   .mail-value{font-size:15px}
   .focus-card{padding:12px;border-radius:24px}
   .donut{width:120px;height:120px}
@@ -363,8 +350,8 @@ const HTML = "<!doctype html>" + '<html lang="en"><head><meta charset="utf-8">'
   + '<p class="tap">Tap to save · works on iPhone and Android</p>'
   + "</div>"
   + '<div class="dock"><div class="panel">'
-  + '<div class="actions">' + actions + "</div>"
-  + details + fallbacks
+  + actions
+  + details
   + "</div></div>"
   + topicsChart()
   + "</main><script>" + script + "</" + "script></body></html>\n";
