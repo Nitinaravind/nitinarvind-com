@@ -51,7 +51,10 @@ const fields = [
   "N:" + [CONTACT.lastName, CONTACT.firstName, "", "", ""].map(escapeVcard).join(";"),
   "FN:" + escapeVcard(fullName),
 ];
-if (CONTACT.company) fields.push("ORG:" + escapeVcard(CONTACT.company));
+if (CONTACT.company) {
+  const org = [CONTACT.company, CONTACT.department].filter(Boolean).map(escapeVcard).join(";");
+  fields.push("ORG:" + org);
+}
 if (CONTACT.title) fields.push("TITLE:" + escapeVcard(CONTACT.title));
 if (CONTACT.email) fields.push("EMAIL;TYPE=INTERNET,WORK:" + escapeVcard(CONTACT.email));
 if (CONTACT.phone) fields.push("TEL;TYPE=CELL:" + escapeVcard(CONTACT.phone));
@@ -100,10 +103,19 @@ function companyLabel(name) {
   return String(name).replace(/ (\S{1,4})$/, "\u00A0$1");
 }
 
+function companyRow(company, department) {
+  const sub = department
+    ? '<span class="mail-sub">' + escapeHtml(companyLabel(department)) + "</span>"
+    : "";
+  return '<div class="mail">' + orgIcon
+    + '<span class="mail-copy"><span class="mail-value">' + escapeHtml(companyLabel(company)) + "</span>"
+    + sub + "</span></div>";
+}
+
 const mailHref = CONTACT.email ? "mailto:" + CONTACT.email.split("@").map(encodeURIComponent).join("@") : "";
 const phoneRow = phoneHref ? detail(phoneHref, phoneDisplay, phoneIcon) : "";
 const moreRows = (CONTACT.title ? infoRow(CONTACT.title, personIcon) : "")
-  + (CONTACT.company ? infoRow(companyLabel(CONTACT.company), orgIcon) : "")
+  + (CONTACT.company ? companyRow(CONTACT.company, CONTACT.department) : "")
   + (mailHref ? detail(mailHref, CONTACT.email, mailIcon) : "")
   + (website ? detail(website, website.replace(/^https?:\/\//i, ""), linkIcon) : "")
   + (linkedin ? detail(linkedin, "LinkedIn", linkIcon) : "");
@@ -379,7 +391,9 @@ h1{
   text-decoration:none;-webkit-tap-highlight-color:transparent;
 }
 .mail svg{flex:none;color:var(--icon)}
+.mail-copy{min-width:0;display:flex;flex-direction:column;gap:2px}
 .mail-value{min-width:0;font-size:16px;line-height:1.35;font-weight:600;overflow-wrap:anywhere}
+.mail-sub{min-width:0;font-size:13px;line-height:1.3;font-weight:550;color:var(--muted);overflow-wrap:anywhere}
 a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 .focus{margin-top:16px}
 .focus-card{
@@ -423,6 +437,7 @@ a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
   .saves{flex-direction:column}
   .save{font-size:17px;min-height:60px;width:100%}
   .mail-value{font-size:15px}
+  .mail-sub{font-size:12.5px}
   .focus-card{padding:12px;border-radius:24px}
   .pie3d{width:min(100%,184px)}
   .pie3d-label{font-weight:800}
