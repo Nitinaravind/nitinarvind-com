@@ -95,10 +95,15 @@ function infoRow(value, icon) {
     + '<span class="mail-value">' + escapeHtml(value) + "</span></div>";
 }
 
+function companyLabel(name) {
+  // Keep a short legal suffix with the word before it when the row wraps.
+  return String(name).replace(/ (\S{1,4})$/, "\u00A0$1");
+}
+
 const mailHref = CONTACT.email ? "mailto:" + CONTACT.email.split("@").map(encodeURIComponent).join("@") : "";
 const phoneRow = phoneHref ? detail(phoneHref, phoneDisplay, phoneIcon) : "";
 const moreRows = (CONTACT.title ? infoRow(CONTACT.title, personIcon) : "")
-  + (CONTACT.company ? infoRow(CONTACT.company, orgIcon) : "")
+  + (CONTACT.company ? infoRow(companyLabel(CONTACT.company), orgIcon) : "")
   + (mailHref ? detail(mailHref, CONTACT.email, mailIcon) : "")
   + (website ? detail(website, website.replace(/^https?:\/\//i, ""), linkIcon) : "")
   + (linkedin ? detail(linkedin, "LinkedIn", linkIcon) : "");
