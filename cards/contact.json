@@ -1,5 +1,7 @@
 {
   "firstName": "Nitin",
   "lastName": "Arvind",
-  "email": "Nitin@amberwi.com"
+  "email": "Nitin@amberwi.com",
+  "photo": "nitin-photo-480.jpg",
+  "vcardPhoto": "nitin-vcard-256.jpg"
 }

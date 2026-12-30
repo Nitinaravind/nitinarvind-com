@@ -49,6 +49,10 @@ const website = CONTACT.website && /^https?:\/\//i.test(CONTACT.website)
   ? CONTACT.website.replace(/[\r\n]/g, "")
   : "";
 if (website) fields.push("URL:" + website);
+if (CONTACT.vcardPhoto) {
+  const photoBytes = readFileSync(join(dir, CONTACT.vcardPhoto));
+  fields.push("PHOTO;ENCODING=b;TYPE=JPEG:" + photoBytes.toString("base64"));
+}
 
 const VCARD = ["BEGIN:VCARD", "VERSION:3.0", ...fields, "END:VCARD"].map(fold).join("\r\n") + "\r\n";
 
@@ -167,13 +171,19 @@ body{
   display:flex;flex-direction:column;
 }
 .hero{display:flex;flex-direction:column;align-items:flex-start;padding-top:8px}
-.mark{
-  width:78px;height:78px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-  font-size:26px;font-weight:650;letter-spacing:-.6px;color:var(--mark);
+.avatar{
+  width:132px;height:132px;border-radius:50%;position:relative;overflow:hidden;
   background:var(--glass);border:1px solid var(--line);
   -webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 16px 40px rgba(0,0,0,.28);
+  box-shadow:0 0 0 1px rgba(243,212,138,.42),inset 0 1px 0 rgba(255,255,255,.2),0 16px 40px rgba(0,0,0,.32),0 0 28px rgba(232,193,90,.2);
 }
+.avatar img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.mark{
+  width:100%;height:100%;border-radius:50%;display:none;align-items:center;justify-content:center;
+  font-size:36px;font-weight:650;letter-spacing:-.6px;color:var(--mark);
+}
+.avatar.no-photo img{display:none}
+.avatar.no-photo .mark{display:flex}
 h1{
   margin:22px 0 0;font-size:44px;line-height:.96;letter-spacing:-1.8px;font-weight:700;
   overflow-wrap:anywhere;
@@ -215,7 +225,8 @@ h1{
 a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 @media (max-width:359px){
   .stage{padding-left:14px;padding-right:14px}
-  .mark{width:68px;height:68px;font-size:22px}
+  .avatar{width:122px;height:122px}
+  .mark{font-size:32px}
   h1{font-size:34px;letter-spacing:-1.2px;margin-top:16px}
   .dock{padding-top:20px}
   .panel{padding:12px;border-radius:24px}
@@ -247,11 +258,17 @@ const HTML = "<!doctype html>" + '<html lang="en"><head><meta charset="utf-8">'
   + '<meta name="robots" content="noindex">'
   + "<title>" + escapeHtml(fullName) + " — Contact</title>"
   + '<link rel="icon" href="data:,">'
+  + (CONTACT.photo ? '<link rel="preload" as="image" href="' + escapeHtml(CONTACT.photo) + '">' : "")
   + "<style>" + css + "</style></head><body>"
   + '<div class="sky" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span></div>'
   + '<main class="stage">'
   + '<div class="hero">'
+  + '<div class="avatar' + (CONTACT.photo ? "" : " no-photo") + '">'
+  + (CONTACT.photo
+    ? '<img src="' + escapeHtml(CONTACT.photo) + '" width="480" height="480" alt="' + escapeHtml(fullName) + '" onerror="this.parentNode.classList.add(\'no-photo\')">'
+    : "")
   + '<div class="mark" aria-hidden="true">' + escapeHtml(initials) + "</div>"
+  + "</div>"
   + "<h1>" + escapeHtml(fullName) + "</h1>"
   + (role ? '<p class="role">' + escapeHtml(role) + "</p>" : "")
   + '<p class="tap">Tap to save · works on iPhone and Android</p>'
