@@ -469,7 +469,7 @@ body{
   -webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
   box-shadow:0 0 0 1px rgba(243,212,138,.42),inset 0 1px 0 rgba(255,255,255,.2),0 10px 24px rgba(0,0,0,.28),0 0 18px rgba(232,193,90,.2);
 }
-.identity{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.identity{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:0}
 .avatar img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
 .mark{
   width:100%;height:100%;border-radius:50%;display:none;align-items:center;justify-content:center;
@@ -478,16 +478,16 @@ body{
 .avatar.no-photo img{display:none}
 .avatar.no-photo .mark{display:flex}
 h1{
-  margin:0;font-size:20px;line-height:1.15;letter-spacing:-.2px;font-weight:650;
+  margin:0;font-size:20px;line-height:1.1;letter-spacing:-.2px;font-weight:650;
   overflow-wrap:anywhere;
 }
 .phone{
-  display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:0;
-  color:var(--mail);text-decoration:none;font-size:16px;line-height:1.2;font-weight:650;
+  display:inline-flex;align-items:center;gap:8px;min-height:0;margin:3px 0 0;padding:0;
+  color:var(--mail);text-decoration:none;font-size:16px;line-height:1.15;font-weight:650;
   -webkit-tap-highlight-color:transparent;
 }
 .phone svg{flex:none;color:var(--icon)}
-.tools{display:flex;gap:8px;margin-top:2px}
+.tools{display:flex;gap:8px;margin-top:10px}
 .tool{
   width:52px;min-height:52px;padding:6px 4px 5px;border-radius:12px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
