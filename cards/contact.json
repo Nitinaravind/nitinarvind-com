@@ -2,6 +2,8 @@
   "firstName": "Nitin",
   "lastName": "Arvind",
   "email": "Nitin@amberwi.com",
+  "phone": "+96899864846",
+  "phoneDisplay": "+968 9986 4846",
   "photo": "nitin-photo-480.jpg",
   "vcardPhoto": "nitin-vcard-256.jpg",
   "topics": [

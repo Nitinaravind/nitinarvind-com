@@ -44,7 +44,7 @@ const fields = [
 if (CONTACT.company) fields.push("ORG:" + escapeVcard(CONTACT.company));
 if (CONTACT.title) fields.push("TITLE:" + escapeVcard(CONTACT.title));
 fields.push("EMAIL;TYPE=INTERNET,WORK:" + escapeVcard(CONTACT.email));
-if (CONTACT.phone) fields.push("TEL;TYPE=CELL,VOICE:" + escapeVcard(CONTACT.phone));
+if (CONTACT.phone) fields.push("TEL;TYPE=CELL:" + escapeVcard(CONTACT.phone));
 const website = CONTACT.website && /^https?:\/\//i.test(CONTACT.website)
   ? CONTACT.website.replace(/[\r\n]/g, "")
   : "";
@@ -62,20 +62,20 @@ const initials = [CONTACT.firstName, CONTACT.lastName]
   .join("")
   .toUpperCase();
 const role = [CONTACT.title, CONTACT.company].filter(Boolean).join(" · ");
-const mail = "mailto:" + CONTACT.email.split("@").map(encodeURIComponent).join("@");
+const phoneHref = CONTACT.phone ? "tel:" + CONTACT.phone.replace(/[^+0-9]/g, "") : "";
+const phoneDisplay = CONTACT.phoneDisplay || CONTACT.phone || "";
 
 const appleIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16.37 12.63c.03 2.86 2.5 3.81 2.53 3.82-.02.07-.4 1.36-1.31 2.7-.79 1.16-1.61 2.31-2.9 2.34-1.27.02-1.68-.75-3.13-.75s-1.9.73-3.1.78c-1.25.05-2.2-1.25-3-2.4-1.63-2.36-2.88-6.67-1.2-9.58.83-1.44 2.32-2.36 3.93-2.38 1.23-.02 2.39.83 3.13.83s2.15-1.02 3.62-.87c.62.03 2.35.25 3.46 1.88-.09.05-2.07 1.21-2.03 3.63zM14.7 6.2c.66-.8 1.11-1.91.99-3.02-.95.04-2.11.63-2.79 1.43-.61.71-1.15 1.85-1 2.94 1.06.08 2.14-.54 2.8-1.35z"/></svg>';
 const androidIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.52 9.48 18.9 7.1a.45.45 0 1 0-.78-.45l-1.42 2.46A7.3 7.3 0 0 0 12 8.1c-1.5 0-2.9.4-4.08 1.1L6.5 6.65a.45.45 0 1 0-.78.45l1.38 2.38A6.55 6.55 0 0 0 5.1 14.4v.7c0 .72.58 1.3 1.3 1.3h.7v3.15c0 .8.65 1.45 1.45 1.45s1.45-.65 1.45-1.45V16.4h4v3.15c0 .8.65 1.45 1.45 1.45s1.45-.65 1.45-1.45V16.4h.7c.72 0 1.3-.58 1.3-1.3v-.7c0-2.05-.9-3.88-2.38-5.02zM9.35 12.55a.85.85 0 1 1 0-1.7.85.85 0 0 1 0 1.7zm5.3 0a.85.85 0 1 1 0-1.7.85.85 0 0 1 0 1.7z"/></svg>';
-const mailIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>';
+const phoneIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.2 3.8h2.7l1.2 3.2-1.8 1.1a11.6 11.6 0 0 0 5.6 5.6l1.1-1.8 3.2 1.2v2.7a1.8 1.8 0 0 1-1.9 1.8A14.8 14.8 0 0 1 5.4 5.7a1.8 1.8 0 0 1 1.8-1.9z"/></svg>';
 
 function detail(href, value, icon) {
   return '<a class="mail" href="' + escapeHtml(href) + '">' + icon
     + '<span class="mail-value">' + escapeHtml(value) + "</span></a>";
 }
 
-const details = detail(mail, CONTACT.email, mailIcon)
-  + (CONTACT.phone ? detail("tel:" + CONTACT.phone.replace(/[^+0-9]/g, ""), CONTACT.phone, mailIcon) : "")
-  + (website ? detail(website, website.replace(/^https?:\/\//i, ""), mailIcon) : "");
+const details = (phoneHref ? detail(phoneHref, phoneDisplay, phoneIcon) : "")
+  + (website ? detail(website, website.replace(/^https?:\/\//i, ""), phoneIcon) : "");
 
 const topics = Array.isArray(CONTACT.topics)
   ? CONTACT.topics.filter((t) => t && t.label && Number(t.value) > 0)
@@ -84,19 +84,63 @@ const topics = Array.isArray(CONTACT.topics)
 function topicsChart() {
   if (!topics.length) return "";
   const total = topics.reduce((sum, t) => sum + Number(t.value), 0);
-  const radius = 36;
-  const circ = 2 * Math.PI * radius;
-  const gap = 3.8;
-  let start = 0;
+  const cx = 120;
+  const cy = 88;
+  const rx = 86;
+  const ry = 70;
+  const depth = 18;
+  const fmt = (n) => n.toFixed(2);
+  const pt = (deg, yOff = 0, scale = 1) => {
+    const a = (deg * Math.PI) / 180;
+    return [cx + rx * scale * Math.sin(a), cy + yOff - ry * scale * Math.cos(a)];
+  };
+  const outerWall = (a0, a1, sliceClass) => {
+    const [x0, y0] = pt(a0);
+    const [x1, y1] = pt(a1);
+    const [bx1, by1] = pt(a1, depth);
+    const [bx0, by0] = pt(a0, depth);
+    const sweep = ((a1 - a0) % 360 + 360) % 360;
+    const large = sweep > 180 ? 1 : 0;
+    return '<path class="pie3d-side ' + sliceClass + '" d="M' + fmt(x0) + " " + fmt(y0)
+      + " A" + rx + " " + ry + " 0 " + large + " 1 " + fmt(x1) + " " + fmt(y1)
+      + " L" + fmt(bx1) + " " + fmt(by1)
+      + " A" + rx + " " + ry + " 0 " + large + " 0 " + fmt(bx0) + " " + fmt(by0)
+      + ' Z"></path>';
+  };
+  const topSlice = (a0, a1, sliceClass) => {
+    const [x0, y0] = pt(a0);
+    const [x1, y1] = pt(a1);
+    const large = (a1 - a0) > 180 ? 1 : 0;
+    return '<path class="pie3d-top ' + sliceClass + '" d="M' + fmt(cx) + " " + fmt(cy)
+      + " L" + fmt(x0) + " " + fmt(y0)
+      + " A" + rx + " " + ry + " 0 " + large + " 1 " + fmt(x1) + " " + fmt(y1)
+      + ' Z"></path>';
+  };
+  const labelScale = (value) => (value <= 5 ? 0.78 : value <= 10 ? 0.7 : value <= 25 ? 0.56 : 0.55);
+  const labelSize = (value) => (value <= 5 ? 9 : value <= 10 ? 10 : value <= 25 ? 12 : 13);
+
+  let angle = 0;
   const slices = topics.map((topic, i) => {
-    const len = (Number(topic.value) / total) * circ;
-    const visible = Math.max(len - gap, 1.2);
-    const dash = visible.toFixed(2);
-    const rest = (circ - visible).toFixed(2);
-    const off = (-start).toFixed(2);
-    start += len;
-    return '<circle class="ring slice-' + (i + 1) + '" cx="50" cy="50" r="' + radius
-      + '" style="--dash:' + dash + ";--rest:" + rest + ";--off:" + off + '"></circle>';
+    const sweep = (Number(topic.value) / total) * 360;
+    const slice = {
+      i,
+      value: Number(topic.value),
+      start: angle,
+      end: angle + sweep,
+      mid: angle + sweep / 2,
+    };
+    angle += sweep;
+    return slice;
+  });
+  const walls = slices.map((slice) => ({
+    y: pt(slice.mid, depth)[1],
+    html: outerWall(slice.start, slice.end, "slice-" + (slice.i + 1)),
+  })).sort((a, b) => a.y - b.y);
+  const labels = slices.map((slice) => {
+    const [x, y] = pt(slice.mid, 0, labelScale(slice.value));
+    return '<text class="pie3d-label" x="' + fmt(x) + '" y="' + fmt(y)
+      + '" text-anchor="middle" dominant-baseline="middle" font-size="' + labelSize(slice.value) + '">'
+      + escapeHtml(String(slice.value)) + "%</text>";
   }).join("");
   const aria = "Talk to me about: " + topics.map((t) => t.label + ", " + t.value + "%").join("; ");
   const legend = topics.map((t, i) =>
@@ -107,9 +151,24 @@ function topicsChart() {
   return '<section class="focus" aria-labelledby="focus-title"><div class="focus-card">'
     + '<h2 id="focus-title">Talk to me about</h2>'
     + '<div class="focus-body">'
-    + '<svg class="donut" viewBox="0 0 100 100" role="img" aria-label="' + escapeHtml(aria) + '">'
-    + '<circle class="track" cx="50" cy="50" r="' + radius + '"></circle>'
-    + slices
+    + '<svg class="pie3d" viewBox="0 0 240 214" role="img" aria-label="' + escapeHtml(aria) + '">'
+    + "<defs>"
+    + '<radialGradient id="pie3d-gloss" cx="36%" cy="30%" r="64%">'
+    + '<stop offset="0%" stop-color="#fff" stop-opacity=".28"/>'
+    + '<stop offset="46%" stop-color="#fff" stop-opacity=".06"/>'
+    + '<stop offset="100%" stop-color="#fff" stop-opacity="0"/>'
+    + "</radialGradient>"
+    + '<filter id="pie3d-shadow" x="-30%" y="-40%" width="160%" height="190%">'
+    + '<feGaussianBlur stdDeviation="4.2"/>'
+    + "</filter>"
+    + '<clipPath id="pie3d-top"><ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '"/></clipPath>'
+    + "</defs>"
+    + '<ellipse class="pie3d-shadow" cx="' + cx + '" cy="' + (cy + depth + 12) + '" rx="' + (rx + 1) + '" ry="13" filter="url(#pie3d-shadow)"></ellipse>'
+    + '<ellipse class="pie3d-base" cx="' + cx + '" cy="' + (cy + depth) + '" rx="' + rx + '" ry="' + ry + '"></ellipse>'
+    + walls.map((w) => w.html).join("")
+    + slices.map((slice) => topSlice(slice.start, slice.end, "slice-" + (slice.i + 1))).join("")
+    + '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="url(#pie3d-gloss)" clip-path="url(#pie3d-top)" pointer-events="none"></ellipse>'
+    + labels
     + "</svg>"
     + '<ul class="legend">' + legend + "</ul>"
     + "</div></div></section>";
@@ -159,6 +218,13 @@ const css = `
   --slice-3:#8eb4f0;
   --slice-4:#e0a07a;
   --slice-5:#c9b6e8;
+  --side-1:#8d6a1c;
+  --side-2:#2a726c;
+  --side-3:#35568f;
+  --side-4:#7d4630;
+  --side-5:#5e4d86;
+  --pie-ink:#1a1406;
+  --pie-base:#1a1408;
   --track:rgba(255,255,255,.1);
 }
 @media (prefers-color-scheme:light){
@@ -183,6 +249,13 @@ const css = `
     --slice-3:#2a4f96;
     --slice-4:#8a4324;
     --slice-5:#5a4580;
+    --side-1:#5c4306;
+    --side-2:#0a4a46;
+    --side-3:#1c376c;
+    --side-4:#5c2c18;
+    --side-5:#3d2f5c;
+    --pie-ink:#f6f3ec;
+    --pie-base:#3a2c12;
     --track:rgba(16,24,40,.1);
   }
 }
@@ -267,19 +340,20 @@ a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 }
 .focus h2{margin:0 0 14px;font-size:15px;line-height:1.3;font-weight:650;letter-spacing:.01em;color:var(--muted)}
 .focus-body{display:flex;flex-direction:column;align-items:center;gap:14px}
-.donut{width:128px;height:128px;display:block;flex:none}
-.track{fill:none;stroke:var(--track);stroke-width:11}
-.ring{
-  fill:none;stroke-width:11;stroke-linecap:butt;
-  transform:rotate(-90deg);transform-origin:50px 50px;
-  stroke-dasharray:var(--dash) var(--rest);stroke-dashoffset:var(--off);
+.pie3d{width:min(100%,236px);height:auto;display:block;overflow:visible}
+.pie3d-shadow{fill:#000;opacity:.46}
+.pie3d-base{fill:var(--pie-base)}
+.pie3d-label{
+  fill:var(--pie-ink);font-weight:750;pointer-events:none;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
 }
-.slice-1{--slice:var(--slice-1)}
-.slice-2{--slice:var(--slice-2)}
-.slice-3{--slice:var(--slice-3)}
-.slice-4{--slice:var(--slice-4)}
-.slice-5{--slice:var(--slice-5)}
-.ring.slice-1,.ring.slice-2,.ring.slice-3,.ring.slice-4,.ring.slice-5{stroke:var(--slice)}
+.slice-1{--slice:var(--slice-1);--side:var(--side-1)}
+.slice-2{--slice:var(--slice-2);--side:var(--side-2)}
+.slice-3{--slice:var(--slice-3);--side:var(--side-3)}
+.slice-4{--slice:var(--slice-4);--side:var(--side-4)}
+.slice-5{--slice:var(--slice-5);--side:var(--side-5)}
+.pie3d-top.slice-1,.pie3d-top.slice-2,.pie3d-top.slice-3,.pie3d-top.slice-4,.pie3d-top.slice-5{fill:var(--slice)}
+.pie3d-side.slice-1,.pie3d-side.slice-2,.pie3d-side.slice-3,.pie3d-side.slice-4,.pie3d-side.slice-5{fill:var(--side)}
 .legend{list-style:none;margin:0;padding:0;width:100%}
 .legend li{
   display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px 10px;align-items:start;
@@ -300,7 +374,8 @@ a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
   .save{font-size:17px;min-height:60px;width:100%}
   .mail-value{font-size:15px}
   .focus-card{padding:12px;border-radius:24px}
-  .donut{width:120px;height:120px}
+  .pie3d{width:min(100%,228px)}
+  .pie3d-label{font-weight:800}
   .legend-label,.legend-pct{font-size:12.5px}
 }
 @media (prefers-reduced-motion:no-preference){
@@ -308,22 +383,18 @@ a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
   .orb-b{animation:drift-b 26s ease-in-out infinite}
   .orb-c{animation:drift-c 24s ease-in-out infinite}
   .stage{animation:rise .52s ease-out both}
-  .ring{animation:draw .78s ease-out both}
-  .ring.slice-2{animation-delay:.07s}
-  .ring.slice-3{animation-delay:.14s}
-  .ring.slice-4{animation-delay:.21s}
-  .ring.slice-5{animation-delay:.28s}
+  .pie3d{animation:pie3d-fade .55s ease-out both}
 }
 @media (prefers-reduced-motion:reduce){
   .save{transition:none}
   .save:active{transform:none}
-  .orb,.stage,.ring{animation:none}
+  .orb,.stage,.pie3d{animation:none}
 }
 @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 @keyframes drift-a{50%{transform:translate3d(6%,4%,0) scale(1.08)}}
 @keyframes drift-b{50%{transform:translate3d(-5%,6%,0) scale(1.06)}}
 @keyframes drift-c{50%{transform:translate3d(4%,-5%,0) scale(1.1)}}
-@keyframes draw{from{stroke-dasharray:0 240}}
+@keyframes pie3d-fade{from{opacity:0}to{opacity:1}}
 `.replace(/\n/g, "");
 
 const HTML = "<!doctype html>" + '<html lang="en"><head><meta charset="utf-8">'
