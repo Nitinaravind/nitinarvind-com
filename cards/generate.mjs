@@ -165,6 +165,18 @@ const moreRows = (CONTACT.title ? infoRow(CONTACT.title, personIcon) : "")
 const moreBlock = moreRows
   ? '<details class="more"><summary>See more</summary><div class="more-panel">' + moreRows + "</div></details>"
   : "";
+const logo = CONTACT.logo && CONTACT.logo.src && CONTACT.logo.link
+  && /^https?:\/\//i.test(CONTACT.logo.link)
+  ? CONTACT.logo
+  : null;
+const logoWidth = logo ? Math.max(1, Math.round(Number(logo.width) || 0)) : 0;
+const logoHeight = logo ? Math.max(1, Math.round(Number(logo.height) || 0)) : 0;
+const logoPanel = logo && (logo.panel === "glass" || logo.panel === "banner") ? logo.panel : "banner";
+const logoBlock = logo && logoWidth && logoHeight
+  ? '<div class="logo-wrap"><a class="logo logo-' + logoPanel + '" href="' + escapeHtml(logo.link) + '">'
+    + '<img src="' + escapeHtml(logo.src) + '" alt="' + escapeHtml(logo.alt || "") + '" width="' + logoWidth
+    + '" height="' + logoHeight + '" loading="lazy" decoding="async"></a></div>'
+  : "";
 
 const topics = CONTACT.showTopics && Array.isArray(CONTACT.topics)
   ? CONTACT.topics.filter((t) => t && t.label && Number(t.value) > 0)
@@ -519,6 +531,19 @@ h1{
 .toast[hidden]{display:none!important}
 .dock{margin-top:8px}
 .more{margin-top:8px}
+.logo-wrap{margin-top:12px}
+.logo{
+  display:flex;justify-content:center;align-items:center;width:100%;line-height:0;
+  opacity:.9;overflow:hidden;border:1px solid var(--line);border-radius:22px;
+}
+.logo img{display:block;max-width:100%;height:auto;object-fit:contain}
+.logo-banner img{width:100%;height:auto;aspect-ratio:480/144;object-fit:contain}
+.logo-glass{
+  padding:16px 14px;background:var(--glass-strong);
+  -webkit-backdrop-filter:blur(26px) saturate(160%);backdrop-filter:blur(26px) saturate(160%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 16px 40px rgba(0,0,0,.24);
+}
+.logo-glass img{width:100px;height:auto;aspect-ratio:192/188;object-fit:contain}
 .more summary{
   list-style:none;cursor:pointer;min-height:44px;padding:10px 14px;border-radius:16px;
   border:1px solid var(--line);background:var(--pill);color:var(--muted);
@@ -656,6 +681,7 @@ const HTML = "<!doctype html>" + '<html lang="en"><head><meta charset="utf-8">'
   + "</div></div>"
   + topicsChart()
   + moreBlock
+  + logoBlock
   + "</main>" + scanSheet + "<script>" + script + "</" + "script></body></html>\n";
 
 mkdirSync(outDir, { recursive: true });
