@@ -71,25 +71,40 @@ const initials = [CONTACT.firstName, CONTACT.lastName]
   .map((s) => Array.from(s)[0])
   .join("")
   .toUpperCase();
-const role = [CONTACT.title, CONTACT.company].filter(Boolean).join(" · ");
 const phoneHref = CONTACT.phone ? "tel:" + CONTACT.phone.replace(/[^+0-9]/g, "") : "";
 const phoneDisplay = CONTACT.phoneDisplay || CONTACT.phone || "";
+const linkedin = CONTACT.linkedin && /^https?:\/\//i.test(CONTACT.linkedin)
+  ? CONTACT.linkedin.replace(/[\r\n]/g, "")
+  : "";
 
 const appleIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16.37 12.63c.03 2.86 2.5 3.81 2.53 3.82-.02.07-.4 1.36-1.31 2.7-.79 1.16-1.61 2.31-2.9 2.34-1.27.02-1.68-.75-3.13-.75s-1.9.73-3.1.78c-1.25.05-2.2-1.25-3-2.4-1.63-2.36-2.88-6.67-1.2-9.58.83-1.44 2.32-2.36 3.93-2.38 1.23-.02 2.39.83 3.13.83s2.15-1.02 3.62-.87c.62.03 2.35.25 3.46 1.88-.09.05-2.07 1.21-2.03 3.63zM14.7 6.2c.66-.8 1.11-1.91.99-3.02-.95.04-2.11.63-2.79 1.43-.61.71-1.15 1.85-1 2.94 1.06.08 2.14-.54 2.8-1.35z"/></svg>';
 const androidIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.52 9.48 18.9 7.1a.45.45 0 1 0-.78-.45l-1.42 2.46A7.3 7.3 0 0 0 12 8.1c-1.5 0-2.9.4-4.08 1.1L6.5 6.65a.45.45 0 1 0-.78.45l1.38 2.38A6.55 6.55 0 0 0 5.1 14.4v.7c0 .72.58 1.3 1.3 1.3h.7v3.15c0 .8.65 1.45 1.45 1.45s1.45-.65 1.45-1.45V16.4h4v3.15c0 .8.65 1.45 1.45 1.45s1.45-.65 1.45-1.45V16.4h.7c.72 0 1.3-.58 1.3-1.3v-.7c0-2.05-.9-3.88-2.38-5.02zM9.35 12.55a.85.85 0 1 1 0-1.7.85.85 0 0 1 0 1.7zm5.3 0a.85.85 0 1 1 0-1.7.85.85 0 0 1 0 1.7z"/></svg>';
 const phoneIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.2 3.8h2.7l1.2 3.2-1.8 1.1a11.6 11.6 0 0 0 5.6 5.6l1.1-1.8 3.2 1.2v2.7a1.8 1.8 0 0 1-1.9 1.8A14.8 14.8 0 0 1 5.4 5.7a1.8 1.8 0 0 1 1.8-1.9z"/></svg>';
 const mailIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>';
 const linkIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.1.1l1.8-1.8a5 5 0 0 0-7.1-7.1L10.5 5.5"/><path d="M14 11a5 5 0 0 0-7.1-.1L5.1 12.7a5 5 0 0 0 7.1 7.1L13.5 18.5"/></svg>';
+const personIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 19.2v-.8A4.7 4.7 0 0 1 10.2 13.7h3.6a4.7 4.7 0 0 1 4.7 4.7v.8"/></svg>';
+const orgIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="M6 19V8l6-3.5L18 8v11"/><path d="M10 19v-4h4v4"/></svg>';
 
 function detail(href, value, icon) {
   return '<a class="mail" href="' + escapeHtml(href) + '">' + icon
     + '<span class="mail-value">' + escapeHtml(value) + "</span></a>";
 }
 
+function infoRow(value, icon) {
+  return '<div class="mail">' + icon
+    + '<span class="mail-value">' + escapeHtml(value) + "</span></div>";
+}
+
 const mailHref = CONTACT.email ? "mailto:" + CONTACT.email.split("@").map(encodeURIComponent).join("@") : "";
-const details = (phoneHref ? detail(phoneHref, phoneDisplay, phoneIcon) : "")
+const phoneRow = phoneHref ? detail(phoneHref, phoneDisplay, phoneIcon) : "";
+const moreRows = (CONTACT.title ? infoRow(CONTACT.title, personIcon) : "")
+  + (CONTACT.company ? infoRow(CONTACT.company, orgIcon) : "")
   + (mailHref ? detail(mailHref, CONTACT.email, mailIcon) : "")
-  + (website ? detail(website, website.replace(/^https?:\/\//i, ""), linkIcon) : "");
+  + (website ? detail(website, website.replace(/^https?:\/\//i, ""), linkIcon) : "")
+  + (linkedin ? detail(linkedin, "LinkedIn", linkIcon) : "");
+const moreBlock = moreRows
+  ? '<details class="more"><summary>See more</summary><div class="more-panel">' + moreRows + "</div></details>"
+  : "";
 
 const topics = CONTACT.showTopics && Array.isArray(CONTACT.topics)
   ? CONTACT.topics.filter((t) => t && t.label && Number(t.value) > 0)
@@ -294,7 +309,7 @@ body{
   margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 20px calc(22px + env(safe-area-inset-bottom));
   display:flex;flex-direction:column;
 }
-.hero{display:flex;flex-direction:column;align-items:flex-start;padding-top:8px}
+.hero{display:flex;flex-direction:column;align-items:center;padding-top:4px;text-align:center}
 .avatar{
   width:132px;height:132px;border-radius:50%;position:relative;overflow:hidden;
   background:var(--glass);border:1px solid var(--line);
@@ -309,12 +324,27 @@ body{
 .avatar.no-photo img{display:none}
 .avatar.no-photo .mark{display:flex}
 h1{
-  margin:22px 0 0;font-size:44px;line-height:.96;letter-spacing:-1.8px;font-weight:700;
+  margin:10px 0 0;font-size:18px;line-height:1.2;letter-spacing:-.2px;font-weight:650;
   overflow-wrap:anywhere;
 }
-.role{margin:10px 0 0;color:var(--muted);font-size:16px;line-height:1.45}
-.tap{margin:14px 0 0;color:var(--muted);font-size:14px;line-height:1.45;letter-spacing:.1px}
-.dock{margin-top:auto;padding-top:28px}
+.phone{margin-top:16px}
+.phone .mail{margin-top:0}
+.dock{margin-top:14px}
+.more{margin-top:14px}
+.more summary{
+  list-style:none;cursor:pointer;min-height:48px;padding:12px 14px;border-radius:16px;
+  border:1px solid var(--line);background:var(--pill);color:var(--muted);
+  font-size:15px;font-weight:650;display:flex;align-items:center;justify-content:space-between;
+}
+.more summary::-webkit-details-marker{display:none}
+.more summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-top:-4px}
+.more[open] summary::after{transform:rotate(225deg);margin-top:4px}
+.more-panel{overflow:hidden}
+.more .mail{margin-top:8px}
+@media (prefers-reduced-motion:no-preference){
+  .more-panel{animation:more-open .28s ease}
+}
+@keyframes more-open{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .panel{
   padding:16px;border-radius:28px;background:var(--glass-strong);border:1px solid var(--line);
   -webkit-backdrop-filter:blur(26px) saturate(160%);backdrop-filter:blur(26px) saturate(160%);
@@ -354,7 +384,7 @@ a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 }
 .focus h2{margin:0 0 14px;font-size:15px;line-height:1.3;font-weight:650;letter-spacing:.01em;color:var(--muted)}
 .focus-body{display:flex;flex-direction:column;align-items:center;gap:14px}
-.pie3d{width:min(100%,236px);height:auto;display:block;overflow:visible}
+.pie3d{width:min(100%,196px);height:auto;display:block;overflow:visible}
 .pie3d-shadow{fill:#000;opacity:.46}
 .pie3d-base{fill:var(--pie-base)}
 .pie3d-label{
@@ -370,25 +400,26 @@ a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 .pie3d-side.slice-1,.pie3d-side.slice-2,.pie3d-side.slice-3,.pie3d-side.slice-4,.pie3d-side.slice-5{fill:var(--side)}
 .legend{list-style:none;margin:0;padding:0;width:100%}
 .legend li{
-  display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px 10px;align-items:start;
-  margin:0 0 9px;
+  display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:4px 8px;align-items:start;
+  margin:0 0 5px;
 }
 .legend li:last-child{margin-bottom:0}
-.swatch{width:10px;height:10px;border-radius:50%;margin-top:4px;background:var(--slice)}
-.legend-label{min-width:0;font-size:13px;line-height:1.35;color:var(--text);overflow-wrap:anywhere}
-.legend-pct{font-size:13px;line-height:1.35;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.swatch{width:8px;height:8px;border-radius:50%;margin-top:4px;background:var(--slice)}
+.legend-label{min-width:0;font-size:12.5px;line-height:1.3;color:var(--text);overflow-wrap:anywhere}
+.legend-pct{font-size:12.5px;line-height:1.3;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.focus-body{gap:10px}
 @media (max-width:359px){
   .stage{padding-left:14px;padding-right:14px}
   .avatar{width:122px;height:122px}
   .mark{font-size:32px}
-  h1{font-size:34px;letter-spacing:-1.2px;margin-top:16px}
-  .dock{padding-top:20px}
+  h1{font-size:17px;margin-top:8px}
+  .dock{margin-top:12px}
   .panel{padding:12px;border-radius:24px}
   .saves{flex-direction:column}
   .save{font-size:17px;min-height:60px;width:100%}
   .mail-value{font-size:15px}
   .focus-card{padding:12px;border-radius:24px}
-  .pie3d{width:min(100%,228px)}
+  .pie3d{width:min(100%,184px)}
   .pie3d-label{font-weight:800}
   .legend-label,.legend-pct{font-size:12.5px}
 }
@@ -431,14 +462,13 @@ const HTML = "<!doctype html>" + '<html lang="en"><head><meta charset="utf-8">'
   + '<div class="mark" aria-hidden="true">' + escapeHtml(initials) + "</div>"
   + "</div>"
   + "<h1>" + escapeHtml(fullName) + "</h1>"
-  + (role ? '<p class="role">' + escapeHtml(role) + "</p>" : "")
-  + '<p class="tap">Tap to save · works on iPhone and Android</p>'
   + "</div>"
+  + (phoneRow ? '<div class="phone">' + phoneRow + "</div>" : "")
+  + topicsChart()
   + '<div class="dock"><div class="panel">'
   + actions
-  + details
   + "</div></div>"
-  + topicsChart()
+  + moreBlock
   + "</main><script>" + script + "</" + "script></body></html>\n";
 
 mkdirSync(outDir, { recursive: true });
