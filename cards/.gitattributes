@@ -1,0 +1,2 @@
+# Keep CRLF bytes in the stored blob so GitHub Pages serves RFC line endings.
+*.vcf -text
