@@ -1,16 +1,14 @@
 #!/usr/bin/env node
-// Rebuild cards/index.html and cards/nitin-arvind.vcf from cards/contact.json.
-// Edit contact.json, then run: node cards/generate.mjs
+// Rebuild each card page and vCard from cards/contact.json.
+// Edit one card block, then run: node cards/generate.mjs
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const dir = dirname(fileURLToPath(import.meta.url));
-const CONTACT = JSON.parse(readFileSync(join(dir, "contact.json"), "utf8"));
-
-const FILE = "nitin-arvind.vcf";
-const fullName = [CONTACT.firstName, CONTACT.lastName].filter(Boolean).join(" ");
+const DATA = JSON.parse(readFileSync(join(dir, "contact.json"), "utf8"));
+const CARDS = Array.isArray(DATA.cards) ? DATA.cards : [];
 
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -21,6 +19,11 @@ const escapeVcard = (s) => String(s)
   .replace(/\r\n|\r|\n/g, "\\n")
   .replace(/;/g, "\\;")
   .replace(/,/g, "\\,");
+
+function assetHref(folder, file) {
+  if (!file) return "";
+  return folder ? "../" + file : file;
+}
 
 function fold(line) {
   const encoder = new TextEncoder();
@@ -37,13 +40,20 @@ function fold(line) {
   return out;
 }
 
+function buildCard(CONTACT) {
+const FILE = CONTACT.vcf;
+const folder = CONTACT.folder || "";
+const outDir = folder ? join(dir, folder) : dir;
+const photoHref = assetHref(folder, CONTACT.photo);
+const fullName = [CONTACT.firstName, CONTACT.lastName].filter(Boolean).join(" ");
+
 const fields = [
   "N:" + [CONTACT.lastName, CONTACT.firstName, "", "", ""].map(escapeVcard).join(";"),
   "FN:" + escapeVcard(fullName),
 ];
 if (CONTACT.company) fields.push("ORG:" + escapeVcard(CONTACT.company));
 if (CONTACT.title) fields.push("TITLE:" + escapeVcard(CONTACT.title));
-fields.push("EMAIL;TYPE=INTERNET,WORK:" + escapeVcard(CONTACT.email));
+if (CONTACT.email) fields.push("EMAIL;TYPE=INTERNET,WORK:" + escapeVcard(CONTACT.email));
 if (CONTACT.phone) fields.push("TEL;TYPE=CELL:" + escapeVcard(CONTACT.phone));
 const website = CONTACT.website && /^https?:\/\//i.test(CONTACT.website)
   ? CONTACT.website.replace(/[\r\n]/g, "")
@@ -68,16 +78,20 @@ const phoneDisplay = CONTACT.phoneDisplay || CONTACT.phone || "";
 const appleIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16.37 12.63c.03 2.86 2.5 3.81 2.53 3.82-.02.07-.4 1.36-1.31 2.7-.79 1.16-1.61 2.31-2.9 2.34-1.27.02-1.68-.75-3.13-.75s-1.9.73-3.1.78c-1.25.05-2.2-1.25-3-2.4-1.63-2.36-2.88-6.67-1.2-9.58.83-1.44 2.32-2.36 3.93-2.38 1.23-.02 2.39.83 3.13.83s2.15-1.02 3.62-.87c.62.03 2.35.25 3.46 1.88-.09.05-2.07 1.21-2.03 3.63zM14.7 6.2c.66-.8 1.11-1.91.99-3.02-.95.04-2.11.63-2.79 1.43-.61.71-1.15 1.85-1 2.94 1.06.08 2.14-.54 2.8-1.35z"/></svg>';
 const androidIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.52 9.48 18.9 7.1a.45.45 0 1 0-.78-.45l-1.42 2.46A7.3 7.3 0 0 0 12 8.1c-1.5 0-2.9.4-4.08 1.1L6.5 6.65a.45.45 0 1 0-.78.45l1.38 2.38A6.55 6.55 0 0 0 5.1 14.4v.7c0 .72.58 1.3 1.3 1.3h.7v3.15c0 .8.65 1.45 1.45 1.45s1.45-.65 1.45-1.45V16.4h4v3.15c0 .8.65 1.45 1.45 1.45s1.45-.65 1.45-1.45V16.4h.7c.72 0 1.3-.58 1.3-1.3v-.7c0-2.05-.9-3.88-2.38-5.02zM9.35 12.55a.85.85 0 1 1 0-1.7.85.85 0 0 1 0 1.7zm5.3 0a.85.85 0 1 1 0-1.7.85.85 0 0 1 0 1.7z"/></svg>';
 const phoneIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.2 3.8h2.7l1.2 3.2-1.8 1.1a11.6 11.6 0 0 0 5.6 5.6l1.1-1.8 3.2 1.2v2.7a1.8 1.8 0 0 1-1.9 1.8A14.8 14.8 0 0 1 5.4 5.7a1.8 1.8 0 0 1 1.8-1.9z"/></svg>';
+const mailIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>';
+const linkIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.1.1l1.8-1.8a5 5 0 0 0-7.1-7.1L10.5 5.5"/><path d="M14 11a5 5 0 0 0-7.1-.1L5.1 12.7a5 5 0 0 0 7.1 7.1L13.5 18.5"/></svg>';
 
 function detail(href, value, icon) {
   return '<a class="mail" href="' + escapeHtml(href) + '">' + icon
     + '<span class="mail-value">' + escapeHtml(value) + "</span></a>";
 }
 
+const mailHref = CONTACT.email ? "mailto:" + CONTACT.email.split("@").map(encodeURIComponent).join("@") : "";
 const details = (phoneHref ? detail(phoneHref, phoneDisplay, phoneIcon) : "")
-  + (website ? detail(website, website.replace(/^https?:\/\//i, ""), phoneIcon) : "");
+  + (mailHref ? detail(mailHref, CONTACT.email, mailIcon) : "")
+  + (website ? detail(website, website.replace(/^https?:\/\//i, ""), linkIcon) : "");
 
-const topics = Array.isArray(CONTACT.topics)
+const topics = CONTACT.showTopics && Array.isArray(CONTACT.topics)
   ? CONTACT.topics.filter((t) => t && t.label && Number(t.value) > 0)
   : [];
 
@@ -405,14 +419,14 @@ const HTML = "<!doctype html>" + '<html lang="en"><head><meta charset="utf-8">'
   + '<meta name="robots" content="noindex">'
   + "<title>" + escapeHtml(fullName) + " — Contact</title>"
   + '<link rel="icon" href="data:,">'
-  + (CONTACT.photo ? '<link rel="preload" as="image" href="' + escapeHtml(CONTACT.photo) + '">' : "")
+  + (photoHref ? '<link rel="preload" as="image" href="' + escapeHtml(photoHref) + '">' : "")
   + "<style>" + css + "</style></head><body>"
   + '<div class="sky" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span></div>'
   + '<main class="stage">'
   + '<div class="hero">'
-  + '<div class="avatar' + (CONTACT.photo ? "" : " no-photo") + '">'
-  + (CONTACT.photo
-    ? '<img src="' + escapeHtml(CONTACT.photo) + '" width="480" height="480" alt="' + escapeHtml(fullName) + '" onerror="this.parentNode.classList.add(\'no-photo\')">'
+  + '<div class="avatar' + (photoHref ? "" : " no-photo") + '">'
+  + (photoHref
+    ? '<img src="' + escapeHtml(photoHref) + '" width="480" height="480" alt="' + escapeHtml(fullName) + '" onerror="this.parentNode.classList.add(\'no-photo\')">'
     : "")
   + '<div class="mark" aria-hidden="true">' + escapeHtml(initials) + "</div>"
   + "</div>"
@@ -427,6 +441,10 @@ const HTML = "<!doctype html>" + '<html lang="en"><head><meta charset="utf-8">'
   + topicsChart()
   + "</main><script>" + script + "</" + "script></body></html>\n";
 
-writeFileSync(join(dir, FILE), VCARD);
-writeFileSync(join(dir, "index.html"), HTML);
-console.log("Wrote cards/" + FILE + " and cards/index.html");
+mkdirSync(outDir, { recursive: true });
+writeFileSync(join(outDir, FILE), VCARD);
+writeFileSync(join(outDir, "index.html"), HTML);
+console.log("Wrote cards/" + (folder ? folder + "/" : "") + FILE + " and cards/" + (folder ? folder + "/" : "") + "index.html");
+}
+
+for (const card of CARDS) buildCard(card);

@@ -1,16 +1,66 @@
 {
-  "firstName": "Nitin",
-  "lastName": "Arvind",
-  "email": "Nitin@amberwi.com",
-  "phone": "+96899864846",
-  "phoneDisplay": "+968 9986 4846",
-  "photo": "nitin-photo-480.jpg",
-  "vcardPhoto": "nitin-vcard-256.jpg",
-  "topics": [
-    { "label": "M&A and private equity (Oman and GCC)", "value": 35 },
-    { "label": "Turnarounds and SME growth", "value": 25 },
-    { "label": "AI and technology for business", "value": 25 },
-    { "label": "Mentoring young people and entrepreneurs", "value": 10 },
-    { "label": "Board directorships and management roles", "value": 5 }
+  "cards": [
+    {
+      "id": "personal",
+      "folder": "",
+      "vcf": "nitin-arvind.vcf",
+      "firstName": "Nitin",
+      "lastName": "Arvind",
+      "phone": "+96899864846",
+      "phoneDisplay": "+968 9986 4846",
+      "photo": "nitin-photo-480.jpg",
+      "vcardPhoto": "nitin-vcard-256.jpg",
+      "showTopics": true,
+      "topics": [
+        { "label": "M&A and private equity (Oman and GCC)", "value": 35 },
+        { "label": "Turnarounds and SME growth", "value": 25 },
+        { "label": "AI and technology for business", "value": 25 },
+        { "label": "Mentoring young people and entrepreneurs", "value": 10 },
+        { "label": "Board directorships and management roles", "value": 5 }
+      ]
+    },
+    {
+      "id": "amber",
+      "folder": "amber",
+      "vcf": "nitin-arvind-amber.vcf",
+      "firstName": "Nitin",
+      "lastName": "Arvind",
+      "phone": "+96899864846",
+      "phoneDisplay": "+968 9986 4846",
+      "email": "Nitin@amberwi.com",
+      "company": "Amber Wealth",
+      "website": "https://amberwi.com",
+      "photo": "nitin-photo-480.jpg",
+      "vcardPhoto": "nitin-vcard-256.jpg",
+      "showTopics": true,
+      "topics": [
+        { "label": "M&A and private equity (Oman and GCC)", "value": 35 },
+        { "label": "Turnarounds and SME growth", "value": 25 },
+        { "label": "AI and technology for business", "value": 25 },
+        { "label": "Mentoring young people and entrepreneurs", "value": 10 },
+        { "label": "Board directorships and management roles", "value": 5 }
+      ]
+    },
+    {
+      "id": "carsntours",
+      "folder": "carsntours",
+      "vcf": "nitin-arvind-carsntours.vcf",
+      "firstName": "Nitin",
+      "lastName": "Arvind",
+      "phone": "+96899864846",
+      "phoneDisplay": "+968 9986 4846",
+      "company": "Cars n Tours",
+      "website": "https://carsntours.com",
+      "photo": "nitin-photo-480.jpg",
+      "vcardPhoto": "nitin-vcard-256.jpg",
+      "showTopics": true,
+      "topics": [
+        { "label": "M&A and private equity (Oman and GCC)", "value": 35 },
+        { "label": "Turnarounds and SME growth", "value": 25 },
+        { "label": "AI and technology for business", "value": 25 },
+        { "label": "Mentoring young people and entrepreneurs", "value": 10 },
+        { "label": "Board directorships and management roles", "value": 5 }
+      ]
+    }
   ]
 }
