@@ -76,6 +76,44 @@ const details = detail(mail, CONTACT.email, mailIcon)
   + (CONTACT.phone ? detail("tel:" + CONTACT.phone.replace(/[^+0-9]/g, ""), CONTACT.phone, mailIcon) : "")
   + (website ? detail(website, website.replace(/^https?:\/\//i, ""), mailIcon) : "");
 
+const topics = Array.isArray(CONTACT.topics)
+  ? CONTACT.topics.filter((t) => t && t.label && Number(t.value) > 0)
+  : [];
+
+function topicsChart() {
+  if (!topics.length) return "";
+  const total = topics.reduce((sum, t) => sum + Number(t.value), 0);
+  const radius = 36;
+  const circ = 2 * Math.PI * radius;
+  const gap = 3.8;
+  let start = 0;
+  const slices = topics.map((topic, i) => {
+    const len = (Number(topic.value) / total) * circ;
+    const visible = Math.max(len - gap, 1.2);
+    const dash = visible.toFixed(2);
+    const rest = (circ - visible).toFixed(2);
+    const off = (-start).toFixed(2);
+    start += len;
+    return '<circle class="ring slice-' + (i + 1) + '" cx="50" cy="50" r="' + radius
+      + '" style="--dash:' + dash + ";--rest:" + rest + ";--off:" + off + '"></circle>';
+  }).join("");
+  const aria = "Talk to me about: " + topics.map((t) => t.label + ", " + t.value + "%").join("; ");
+  const legend = topics.map((t, i) =>
+    "<li><span class=\"swatch slice-" + (i + 1) + "\" aria-hidden=\"true\"></span>"
+    + '<span class="legend-label">' + escapeHtml(t.label) + "</span>"
+    + '<span class="legend-pct">' + escapeHtml(String(t.value)) + "%</span></li>"
+  ).join("");
+  return '<section class="focus" aria-labelledby="focus-title"><div class="focus-card">'
+    + '<h2 id="focus-title">Talk to me about</h2>'
+    + '<div class="focus-body">'
+    + '<svg class="donut" viewBox="0 0 100 100" role="img" aria-label="' + escapeHtml(aria) + '">'
+    + '<circle class="track" cx="50" cy="50" r="' + radius + '"></circle>'
+    + slices
+    + "</svg>"
+    + '<ul class="legend">' + legend + "</ul>"
+    + "</div></div></section>";
+}
+
 const script = [
   "(function () {",
   '  var ua = navigator.userAgent || "";',
@@ -129,6 +167,12 @@ const css = `
   --icon:#f3d48a;
   --pill:rgba(255,255,255,.06);
   --focus:#f3d48a;
+  --slice-1:#e8c15a;
+  --slice-2:#6ec8c0;
+  --slice-3:#8eb4f0;
+  --slice-4:#e0a07a;
+  --slice-5:#c9b6e8;
+  --track:rgba(255,255,255,.1);
 }
 @media (prefers-color-scheme:light){
   :root{
@@ -147,6 +191,12 @@ const css = `
     --icon:#6b4e08;
     --pill:rgba(16,24,40,.05);
     --focus:#8a6408;
+    --slice-1:#8a6408;
+    --slice-2:#0f6b64;
+    --slice-3:#2a4f96;
+    --slice-4:#8a4324;
+    --slice-5:#5a4580;
+    --track:rgba(16,24,40,.1);
   }
 }
 html{min-height:100%;background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -223,6 +273,36 @@ h1{
   font-size:13px;font-weight:550;line-height:1.3;
 }
 a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.focus{margin-top:16px}
+.focus-card{
+  padding:16px;border-radius:28px;background:var(--glass-strong);border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(26px) saturate(160%);backdrop-filter:blur(26px) saturate(160%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 24px 60px rgba(0,0,0,.28);
+}
+.focus h2{margin:0 0 14px;font-size:15px;line-height:1.3;font-weight:650;letter-spacing:.01em;color:var(--muted)}
+.focus-body{display:flex;flex-direction:column;align-items:center;gap:14px}
+.donut{width:128px;height:128px;display:block;flex:none}
+.track{fill:none;stroke:var(--track);stroke-width:11}
+.ring{
+  fill:none;stroke-width:11;stroke-linecap:butt;
+  transform:rotate(-90deg);transform-origin:50px 50px;
+  stroke-dasharray:var(--dash) var(--rest);stroke-dashoffset:var(--off);
+}
+.slice-1{--slice:var(--slice-1)}
+.slice-2{--slice:var(--slice-2)}
+.slice-3{--slice:var(--slice-3)}
+.slice-4{--slice:var(--slice-4)}
+.slice-5{--slice:var(--slice-5)}
+.ring.slice-1,.ring.slice-2,.ring.slice-3,.ring.slice-4,.ring.slice-5{stroke:var(--slice)}
+.legend{list-style:none;margin:0;padding:0;width:100%}
+.legend li{
+  display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px 10px;align-items:start;
+  margin:0 0 9px;
+}
+.legend li:last-child{margin-bottom:0}
+.swatch{width:10px;height:10px;border-radius:50%;margin-top:4px;background:var(--slice)}
+.legend-label{min-width:0;font-size:13px;line-height:1.35;color:var(--text);overflow-wrap:anywhere}
+.legend-pct{font-size:13px;line-height:1.35;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
 @media (max-width:359px){
   .stage{padding-left:14px;padding-right:14px}
   .avatar{width:122px;height:122px}
@@ -232,22 +312,31 @@ a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
   .panel{padding:12px;border-radius:24px}
   .save{font-size:17px;min-height:60px}
   .mail-value{font-size:15px}
+  .focus-card{padding:12px;border-radius:24px}
+  .donut{width:120px;height:120px}
+  .legend-label,.legend-pct{font-size:12.5px}
 }
 @media (prefers-reduced-motion:no-preference){
   .orb-a{animation:drift-a 22s ease-in-out infinite}
   .orb-b{animation:drift-b 26s ease-in-out infinite}
   .orb-c{animation:drift-c 24s ease-in-out infinite}
   .stage{animation:rise .52s ease-out both}
+  .ring{animation:draw .78s ease-out both}
+  .ring.slice-2{animation-delay:.07s}
+  .ring.slice-3{animation-delay:.14s}
+  .ring.slice-4{animation-delay:.21s}
+  .ring.slice-5{animation-delay:.28s}
 }
 @media (prefers-reduced-motion:reduce){
   .save{transition:none}
   .save:active{transform:none}
-  .orb,.stage{animation:none}
+  .orb,.stage,.ring{animation:none}
 }
 @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 @keyframes drift-a{50%{transform:translate3d(6%,4%,0) scale(1.08)}}
 @keyframes drift-b{50%{transform:translate3d(-5%,6%,0) scale(1.06)}}
 @keyframes drift-c{50%{transform:translate3d(4%,-5%,0) scale(1.1)}}
+@keyframes draw{from{stroke-dasharray:0 240}}
 `.replace(/\n/g, "");
 
 const HTML = "<!doctype html>" + '<html lang="en"><head><meta charset="utf-8">'
@@ -277,6 +366,7 @@ const HTML = "<!doctype html>" + '<html lang="en"><head><meta charset="utf-8">'
   + '<div class="actions">' + actions + "</div>"
   + details + fallbacks
   + "</div></div>"
+  + topicsChart()
   + "</main><script>" + script + "</" + "script></body></html>\n";
 
 writeFileSync(join(dir, FILE), VCARD);

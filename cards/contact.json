@@ -3,5 +3,12 @@
   "lastName": "Arvind",
   "email": "Nitin@amberwi.com",
   "photo": "nitin-photo-480.jpg",
-  "vcardPhoto": "nitin-vcard-256.jpg"
+  "vcardPhoto": "nitin-vcard-256.jpg",
+  "topics": [
+    { "label": "M&A and private equity (Oman and GCC)", "value": 35 },
+    { "label": "Turnarounds and SME growth", "value": 25 },
+    { "label": "AI and technology for business", "value": 25 },
+    { "label": "Mentoring young people and entrepreneurs", "value": 10 },
+    { "label": "Board directorships and management roles", "value": 5 }
+  ]
 }
