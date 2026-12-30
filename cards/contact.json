@@ -34,6 +34,14 @@
       "title": "Partner",
       "company": "Amber Wealth International LLC",
       "website": "https://amberwi.com",
+      "logo": {
+        "src": "amber-logo.webp",
+        "alt": "Amber Wealth International LLC",
+        "width": 68,
+        "height": 67,
+        "link": "https://amberwi.com",
+        "chip": true
+      },
       "photo": "nitin-photo-480.jpg",
       "vcardPhoto": "nitin-vcard-256.jpg",
       "showTopics": true,
@@ -59,6 +67,13 @@
       "company": "Carsntours",
       "department": "Al Maha Global Tech",
       "website": "https://carsntours.com",
+      "logo": {
+        "src": "carsntours-logo.webp",
+        "alt": "Carsntours",
+        "width": 200,
+        "height": 60,
+        "link": "https://carsntours.com"
+      },
       "photo": "nitin-photo-480.jpg",
       "vcardPhoto": "nitin-vcard-256.jpg",
       "showTopics": true,

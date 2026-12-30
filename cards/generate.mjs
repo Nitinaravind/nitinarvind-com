@@ -165,6 +165,17 @@ const moreRows = (CONTACT.title ? infoRow(CONTACT.title, personIcon) : "")
 const moreBlock = moreRows
   ? '<details class="more"><summary>See more</summary><div class="more-panel">' + moreRows + "</div></details>"
   : "";
+const logo = CONTACT.logo && CONTACT.logo.src && CONTACT.logo.link
+  && /^https?:\/\//i.test(CONTACT.logo.link)
+  ? CONTACT.logo
+  : null;
+const logoWidth = logo ? Math.max(1, Math.round(Number(logo.width) || 0)) : 0;
+const logoHeight = logo ? Math.max(1, Math.round(Number(logo.height) || 0)) : 0;
+const logoBlock = logo && logoWidth && logoHeight
+  ? '<div class="logo-wrap"><a class="logo' + (logo.chip ? " logo-chip" : "") + '" href="' + escapeHtml(logo.link) + '">'
+    + '<img src="' + escapeHtml(logo.src) + '" alt="' + escapeHtml(logo.alt || "") + '" width="' + logoWidth
+    + '" height="' + logoHeight + '" loading="lazy" decoding="async"></a></div>'
+  : "";
 
 const topics = CONTACT.showTopics && Array.isArray(CONTACT.topics)
   ? CONTACT.topics.filter((t) => t && t.label && Number(t.value) > 0)
@@ -519,6 +530,13 @@ h1{
 .toast[hidden]{display:none!important}
 .dock{margin-top:8px}
 .more{margin-top:8px}
+.logo-wrap{display:flex;justify-content:center;margin-top:14px}
+.logo{
+  display:inline-flex;line-height:0;opacity:.9;border-radius:10px;overflow:hidden;
+  border:1px solid var(--line);background:transparent;
+}
+.logo img{display:block;max-width:100%}
+.logo-chip{background:#fff;padding:6px;border-radius:12px;border-color:rgba(255,255,255,.7)}
 .more summary{
   list-style:none;cursor:pointer;min-height:44px;padding:10px 14px;border-radius:16px;
   border:1px solid var(--line);background:var(--pill);color:var(--muted);
@@ -656,6 +674,7 @@ const HTML = "<!doctype html>" + '<html lang="en"><head><meta charset="utf-8">'
   + "</div></div>"
   + topicsChart()
   + moreBlock
+  + logoBlock
   + "</main>" + scanSheet + "<script>" + script + "</" + "script></body></html>\n";
 
 mkdirSync(outDir, { recursive: true });
