@@ -5,6 +5,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import qrcode from "./vendor/qrcode.mjs";
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const DATA = JSON.parse(readFileSync(join(dir, "contact.json"), "utf8"));
@@ -23,6 +24,27 @@ const escapeVcard = (s) => String(s)
 function assetHref(folder, file) {
   if (!file) return "";
   return folder ? "../" + file : file;
+}
+
+function qrSvg(text) {
+  const qr = qrcode(0, "M");
+  qr.addData(text);
+  qr.make();
+  const modules = qr.getModuleCount();
+  const quiet = 4;
+  const size = modules + quiet * 2;
+  let path = "";
+  for (let row = 0; row < modules; row++) {
+    for (let col = 0; col < modules; col++) {
+      if (qr.isDark(row, col)) {
+        path += "M" + (col + quiet) + " " + (row + quiet) + "h1v1h-1z";
+      }
+    }
+  }
+  return '<svg class="qr" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + size + " " + size
+    + '" width="240" height="240" shape-rendering="crispEdges" role="img" aria-label="QR code for this card">'
+    + '<rect width="' + size + '" height="' + size + '" fill="#ffffff"/>'
+    + '<path fill="#000000" d="' + path + '"/></svg>';
 }
 
 function fold(line) {
@@ -87,6 +109,9 @@ const mailIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24
 const linkIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.1.1l1.8-1.8a5 5 0 0 0-7.1-7.1L10.5 5.5"/><path d="M14 11a5 5 0 0 0-7.1-.1L5.1 12.7a5 5 0 0 0 7.1 7.1L13.5 18.5"/></svg>';
 const personIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 19.2v-.8A4.7 4.7 0 0 1 10.2 13.7h3.6a4.7 4.7 0 0 1 4.7 4.7v.8"/></svg>';
 const orgIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="M6 19V8l6-3.5L18 8v11"/><path d="M10 19v-4h4v4"/></svg>';
+const scanIcon = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8"/><path d="M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8"/><path d="M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16"/><path d="M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><rect x="8" y="8" width="3.2" height="3.2"/><rect x="12.8" y="8" width="3.2" height="3.2"/><rect x="8" y="12.8" width="3.2" height="3.2"/><path d="M13 13h3v3"/></svg>';
+const shareIcon = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.4"/><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="19" r="2.4"/><path d="m8.2 10.8 7.6-4.4"/><path d="m8.2 13.2 7.6 4.4"/></svg>';
+const closeIcon = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>';
 
 function detail(href, value, icon) {
   return '<a class="mail" href="' + escapeHtml(href) + '">' + icon
@@ -117,6 +142,21 @@ const phoneRow = phoneHref
   ? '<a class="phone" href="' + escapeHtml(phoneHref) + '">' + phoneIcon
     + "<span>" + escapeHtml(phoneDisplay) + "</span></a>"
   : "";
+const cardUrl = "https://www.nitinarvind.com/cards/" + (folder ? folder + "/" : "");
+const shareText = CONTACT.shareText || fullName;
+const toolRow = '<div class="tools">'
+  + '<button type="button" class="tool" data-scan>' + scanIcon + "<span>Scan</span></button>"
+  + '<button type="button" class="tool" data-share data-url="' + escapeHtml(cardUrl) + '" data-text="' + escapeHtml(shareText) + '">'
+  + shareIcon + "<span>Share</span></button>"
+  + "</div>";
+const scanSheet = '<div class="scan" id="scan" hidden>'
+  + '<div class="scan-backdrop" data-scan-close></div>'
+  + '<div class="scan-sheet" role="dialog" aria-modal="true" aria-labelledby="scan-name">'
+  + '<button type="button" class="scan-close" data-scan-close aria-label="Close">' + closeIcon + "</button>"
+  + qrSvg(cardUrl)
+  + '<p class="scan-name" id="scan-name">' + escapeHtml(fullName) + "</p>"
+  + "</div></div>"
+  + '<div class="toast" id="toast" role="status" aria-live="polite" hidden>Link copied</div>';
 const moreRows = (CONTACT.title ? infoRow(CONTACT.title, personIcon) : "")
   + (CONTACT.company ? companyRow(CONTACT.company, CONTACT.department) : "")
   + (mailHref ? detail(mailHref, CONTACT.email, mailIcon) : "")
@@ -228,9 +268,97 @@ const script = [
   '  var ua = navigator.userAgent || "";',
   '  var ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);',
   '  var device = ios ? "ios" : /Android/i.test(ua) ? "android" : "";',
-  "  if (!device) return;",
-  '  var button = document.querySelector(\'.save[data-platform="\' + device + \'"]\');',
-  '  if (button) button.classList.add("is-current");',
+  "  if (device) {",
+  '    var button = document.querySelector(\'.save[data-platform="\' + device + \'"]\');',
+  '    if (button) button.classList.add("is-current");',
+  "  }",
+  '  var scanBtn = document.querySelector("[data-scan]");',
+  '  var shareBtn = document.querySelector("[data-share]");',
+  '  var sheet = document.getElementById("scan");',
+  '  var toast = document.getElementById("toast");',
+  "  var lastFocus = null;",
+  "  var toastTimer = 0;",
+  "  function scanFocusables() {",
+  '    return sheet ? sheet.querySelectorAll("button") : [];',
+  "  }",
+  "  function openScan() {",
+  "    if (!sheet) return;",
+  "    lastFocus = document.activeElement;",
+  "    sheet.hidden = false;",
+  '    var closeBtn = sheet.querySelector(".scan-close");',
+  "    if (closeBtn) closeBtn.focus();",
+  "  }",
+  "  function closeScan() {",
+  "    if (!sheet || sheet.hidden) return;",
+  "    sheet.hidden = true;",
+  "    if (lastFocus && lastFocus.focus) lastFocus.focus();",
+  "  }",
+  "  if (scanBtn && sheet) {",
+  '    scanBtn.addEventListener("click", openScan);',
+  '    sheet.addEventListener("click", function (event) {',
+  '      if (event.target.closest("[data-scan-close]")) closeScan();',
+  "    });",
+  '    document.addEventListener("keydown", function (event) {',
+  "      if (!sheet || sheet.hidden) return;",
+  '      if (event.key === "Escape") {',
+  "        event.preventDefault();",
+  "        closeScan();",
+  "        return;",
+  "      }",
+  '      if (event.key !== "Tab") return;',
+  "      var items = scanFocusables();",
+  "      if (!items.length) return;",
+  "      var first = items[0];",
+  "      var last = items[items.length - 1];",
+  "      if (event.shiftKey && document.activeElement === first) {",
+  "        event.preventDefault();",
+  "        last.focus();",
+  "      } else if (!event.shiftKey && document.activeElement === last) {",
+  "        event.preventDefault();",
+  "        first.focus();",
+  "      }",
+  "    });",
+  "  }",
+  "  function showToast() {",
+  "    if (!toast) return;",
+  "    toast.hidden = false;",
+  "    clearTimeout(toastTimer);",
+  "    toastTimer = setTimeout(function () { toast.hidden = true; }, 1800);",
+  "  }",
+  "  function copyUrl(url) {",
+  "    if (navigator.clipboard && navigator.clipboard.writeText) {",
+  "      return navigator.clipboard.writeText(url).then(showToast).catch(function () {",
+  "        fallbackCopy(url);",
+  "      });",
+  "    }",
+  "    fallbackCopy(url);",
+  "    return Promise.resolve();",
+  "  }",
+  "  function fallbackCopy(url) {",
+  '    var input = document.createElement("textarea");',
+  "    input.value = url;",
+  '    input.setAttribute("readonly", "");',
+  '    input.style.position = "fixed";',
+  '    input.style.left = "-9999px";',
+  "    document.body.appendChild(input);",
+  "    input.select();",
+  '    try { document.execCommand("copy"); showToast(); } catch (e) {}',
+  "    document.body.removeChild(input);",
+  "  }",
+  "  if (shareBtn) {",
+  '    shareBtn.addEventListener("click", function () {',
+  '      var url = shareBtn.getAttribute("data-url");',
+  '      var text = shareBtn.getAttribute("data-text") || "";',
+  "      if (navigator.share) {",
+  '        navigator.share({ title: "Nitin Arvind", text: text, url: url }).catch(function (err) {',
+  '          if (err && err.name === "AbortError") return;',
+  "          copyUrl(url);",
+  "        });",
+  "      } else {",
+  "        copyUrl(url);",
+  "      }",
+  "    });",
+  "  }",
   "})();",
 ].join("\n");
 
@@ -341,7 +469,7 @@ body{
   -webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
   box-shadow:0 0 0 1px rgba(243,212,138,.42),inset 0 1px 0 rgba(255,255,255,.2),0 10px 24px rgba(0,0,0,.28),0 0 18px rgba(232,193,90,.2);
 }
-.identity{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.identity{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:0}
 .avatar img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
 .mark{
   width:100%;height:100%;border-radius:50%;display:none;align-items:center;justify-content:center;
@@ -350,15 +478,45 @@ body{
 .avatar.no-photo img{display:none}
 .avatar.no-photo .mark{display:flex}
 h1{
-  margin:0;font-size:20px;line-height:1.15;letter-spacing:-.2px;font-weight:650;
+  margin:0;font-size:20px;line-height:1.1;letter-spacing:-.2px;font-weight:650;
   overflow-wrap:anywhere;
 }
 .phone{
-  display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:0;
-  color:var(--mail);text-decoration:none;font-size:16px;line-height:1.2;font-weight:650;
+  display:inline-flex;align-items:center;gap:8px;min-height:0;margin:3px 0 0;padding:0;
+  color:var(--mail);text-decoration:none;font-size:16px;line-height:1.15;font-weight:650;
   -webkit-tap-highlight-color:transparent;
 }
 .phone svg{flex:none;color:var(--icon)}
+.tools{display:flex;gap:8px;margin-top:10px}
+.tool{
+  width:52px;min-height:52px;padding:6px 4px 5px;border-radius:12px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  border:1px solid rgba(243,212,138,.42);background:var(--pill);color:var(--gold-2);
+  font:inherit;font-size:10px;line-height:1;font-weight:650;letter-spacing:.01em;
+  cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.tool svg{flex:none}
+.tool:active{transform:scale(.97)}
+.scan{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px}
+.scan[hidden]{display:none!important}
+.scan-backdrop{position:absolute;inset:0;background:rgba(4,8,16,.62)}
+.scan-sheet{
+  position:relative;z-index:1;width:min(100%,320px);padding:18px 16px 16px;border-radius:24px;
+  background:#fff;color:#101828;text-align:center;
+  box-shadow:0 24px 60px rgba(0,0,0,.35);
+}
+.scan-close{
+  position:absolute;top:10px;right:10px;width:36px;height:36px;border:0;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;background:rgba(16,24,40,.06);color:#101828;cursor:pointer;
+}
+.qr{display:block;width:240px;height:240px;margin:8px auto 0;background:#fff}
+.scan-name{margin:12px 0 0;font-size:16px;line-height:1.3;font-weight:650}
+.toast{
+  position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));z-index:30;
+  transform:translateX(-50%);padding:8px 12px;border-radius:999px;
+  background:rgba(16,24,40,.88);color:#f6f3ec;font-size:13px;line-height:1.2;font-weight:650;
+}
+.toast[hidden]{display:none!important}
 .dock{margin-top:8px}
 .more{margin-top:8px}
 .more summary{
@@ -407,7 +565,7 @@ h1{
 .mail-copy{min-width:0;display:flex;flex-direction:column;gap:2px}
 .mail-value{min-width:0;font-size:16px;line-height:1.35;font-weight:600;overflow-wrap:anywhere}
 .mail-sub{min-width:0;font-size:13px;line-height:1.3;font-weight:550;color:var(--muted);overflow-wrap:anywhere}
-a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+a:focus-visible,button:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 .focus{margin-top:8px}
 .focus-card{
   padding:10px 12px 8px;border-radius:22px;background:var(--glass-strong);border:1px solid var(--line);
@@ -445,6 +603,8 @@ a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
   .mark{font-size:26px}
   h1{font-size:18px}
   .phone{font-size:15px}
+  .tool{width:48px;min-height:48px}
+  .qr{width:min(240px,calc(100vw - 72px));height:auto}
   .save{font-size:15px;padding:10px 6px}
   .mail-value{font-size:15px}
   .mail-sub{font-size:12.5px}
@@ -489,14 +649,14 @@ const HTML = "<!doctype html>" + '<html lang="en"><head><meta charset="utf-8">'
     : "")
   + '<div class="mark" aria-hidden="true">' + escapeHtml(initials) + "</div>"
   + "</div>"
-  + '<div class="identity"><h1>' + escapeHtml(fullName) + "</h1>" + phoneRow + "</div>"
+  + '<div class="identity"><h1>' + escapeHtml(fullName) + "</h1>" + phoneRow + toolRow + "</div>"
   + "</header>"
   + '<div class="dock"><div class="panel">'
   + actions
   + "</div></div>"
   + topicsChart()
   + moreBlock
-  + "</main><script>" + script + "</" + "script></body></html>\n";
+  + "</main>" + scanSheet + "<script>" + script + "</" + "script></body></html>\n";
 
 mkdirSync(outDir, { recursive: true });
 writeFileSync(join(outDir, FILE), VCARD);
